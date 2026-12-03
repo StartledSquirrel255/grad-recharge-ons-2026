@@ -7,4 +7,4 @@ htmlcov/
 .env
 instance/
 access_codes.csv
-*.db
+*.dbcoverage.xml
