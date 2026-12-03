@@ -25,8 +25,9 @@
             onsAccessCode({
                 "id": "access-code",
                 "name": "access-code",
+                "maxLength": 12,
                 "label": {
-                    "text": "Enter your 16-character access code",
+                    "text": "Enter your 12-character access code",
                     "description": "You can find this in your invitation email."
                 },
                 "postTextboxLinkText": "Where to find your access code",
@@ -43,6 +44,14 @@
             })
         }}
     </form>
+
+    {% if config.DEV_LOGIN %}
+        {% call onsPanel({ "variant": "warn", "classes": "ons-u-mb-l" }) %}
+            Development only:
+            <a href="{{ url_for('dev.dev_start') }}">start the survey as a new test participant</a>
+            without an access code.
+        {% endcall %}
+    {% endif %}
 
     <h2 id="no-access-code">If you do not have an access code</h2>
     <p>Your access code is in your invitation email. If you selected the link in that email, you do not need to enter the code.</p>

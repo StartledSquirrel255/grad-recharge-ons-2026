@@ -39,7 +39,7 @@ def test_survey_pages_need_a_signed_in_participant(client):
     for url in ["/survey/", "/survey/question/1", "/survey/check-answers", "/survey/complete"]:
         response = client.get(url)
         assert response.status_code == 302
-        assert response.location == "/"
+        assert response.location == "/sign-in"
 
 
 def test_dev_login_is_off_unless_configured(tmp_path, monkeypatch):
@@ -195,7 +195,7 @@ def test_a_revoked_participant_is_signed_out(client, app):
         db.session.get(Participant, participant_id).status = "revoked"
         db.session.commit()
 
-    assert client.get("/survey/question/1").location == "/"
+    assert client.get("/survey/question/1").location == "/sign-in"
 
 
 def test_confirmation_page_needs_a_submitted_survey(client):

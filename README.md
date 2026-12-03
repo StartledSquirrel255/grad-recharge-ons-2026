@@ -5,7 +5,7 @@ This is a starter template for the ONS Well-being Survey project. It is a small 
 The template contains:
 
 - A Flask app factory.
-- The ONS Design System page layout, with a header, a footer and one example page.
+- The ONS Design System page layout, with a header and a footer.
 - One test.
 
 Change this README as you build your app. A new developer must be able to use it to install, run and test the app.
@@ -29,15 +29,15 @@ uv run flask --app survey run --debug
 
 Open <http://127.0.0.1:5000> in a browser.
 
-### Try the survey before the login is built
+### Try the survey without an access code
 
-The access-code login is a separate ticket. Until it is built, you can sign in as a new test participant:
+In development, you can sign in as a new test participant without making a code first:
 
 ```sh
 FLASK_DEV_LOGIN=1 uv run flask --app survey run --debug
 ```
 
-Then select "Start the survey as a new test participant" on the home page, or go to <http://127.0.0.1:5000/dev/start>. Each visit makes a new participant. Never set `FLASK_DEV_LOGIN` outside development.
+Then select "start the survey as a new test participant" on the sign-in page, or go to <http://127.0.0.1:5000/dev/start>. Each visit makes a new participant. Never set `FLASK_DEV_LOGIN` outside development.
 
 ### Configuration
 
@@ -62,18 +62,35 @@ uv run pytest
 | Path | Contents |
 |---|---|
 | `survey/__init__.py` | The app factory, `create_app()`. |
-| `survey/routes.py` | The home page. |
+| `survey/routes.py` | Sign-in: the sign-in page (`/sign-in`) and the invitation link (`/start?code=...`). `/` goes to the sign-in page. |
 | `survey/questionnaire.py` | The survey pages: intro, questions, check answers, confirmation. |
 | `survey/questions.py` | The 4 questions and the 0 to 10 scale. |
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
 | `survey/responses.py` | Saves and reads answers. The survey pages use it instead of the database directly. |
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
 | `survey/templates/base.html` | The base layout. All pages extend it. |
-| `survey/templates/index.html` | The example page. |
+| `survey/templates/sign_in.html` | The sign-in page. |
 | `survey/design_system/` | The ONS Design System templates. Don't edit these files. |
 | `scripts/update_design_system.py` | Downloads a different version of the Design System templates. |
 | `tests/` | The tests. `conftest.py` has the `app` and `client` fixtures. |
 | `.github/workflows/tests.yml` | Runs the tests on every push and pull request. |
+
+## Sign in
+
+Make participants and their access codes:
+
+```sh
+uv run flask --app survey participants create 5
+```
+
+This saves the codes and sign-in links to `access_codes.csv`. Git ignores this file. The database stores only a hash of each code, so the CSV is the only copy of the codes.
+
+A participant signs in in one of two ways:
+
+- On the sign-in page, at <http://127.0.0.1:5000/sign-in>, by entering their code. The code can be typed in capitals or lower case, with or without spaces or dashes.
+- By opening the sign-in link from their invitation, `/start?code=...`. The app signs them in and then removes the code from the address bar.
+
+A wrong code and a revoked code show the same message, so the page doesn't reveal which codes exist.
 
 ## How the survey works
 
@@ -93,7 +110,7 @@ uv run pytest
 
 The Design System components are Jinja macros. Each component has a page in the [Design System documentation](https://service-manual.ons.gov.uk/design-system), with examples. There are also pages which document [patterns](https://service-manual.ons.gov.uk/design-system/patterns) of how components can be used together.
 
-To use a component, import its macro from `components/<name>/_macro.njk`. For example, [`index.html`](survey/templates/index.html) uses the [panel](https://service-manual.ons.gov.uk/design-system/components/panel) component:
+To use a component, import its macro from `components/<name>/_macro.njk`. For example, [`complete.html`](survey/templates/complete.html) uses the [panel](https://service-manual.ons.gov.uk/design-system/components/panel) component:
 
 ```jinja
 {% from "components/panel/_macro.njk" import onsPanel %}

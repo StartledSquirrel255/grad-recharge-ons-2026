@@ -34,7 +34,7 @@ def participant_required(allow_completed: bool = False):
             participant = responses.get_participant(participant_id) if participant_id else None
             if participant is None or participant.status == "revoked":
                 session.clear()
-                return redirect(url_for("survey.index"))
+                return redirect(url_for("survey.sign_in"))
             completed = participant.status == "completed"
             if completed and not allow_completed:
                 return redirect(url_for("questionnaire.complete"))
