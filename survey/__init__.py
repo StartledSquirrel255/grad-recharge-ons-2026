@@ -1,3 +1,4 @@
+import secrets
 from pathlib import Path
 
 from flask import Flask
@@ -8,6 +9,19 @@ DESIGN_SYSTEM_TEMPLATES = Path(__file__).parent / "design_system"
 
 def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
+    app.config.update(
+        # Set FLASK_SECRET_KEY in any shared environment. Without it, a random
+        # key is made at start-up, so sessions end when the app restarts.
+        SECRET_KEY=secrets.token_hex(32),
+        DATABASE=str(Path(app.instance_path) / "survey.sqlite"),
+        # Set FLASK_DEV_LOGIN=1 to add a /dev/start link that signs in a new
+        # test participant. Never set it outside development.
+        DEV_LOGIN=False,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+    )
+    # Reads FLASK_* environment variables, for example FLASK_SECRET_KEY.
+    app.config.from_prefixed_env()
     if config:
         app.config.update(config)
 
@@ -22,8 +36,12 @@ def create_app(config: dict | None = None) -> Flask:
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
 
-    from survey import routes
+    from survey import db, questionnaire, routes
 
+    db.init_app(app)
     app.register_blueprint(routes.bp)
+    app.register_blueprint(questionnaire.bp)
+    if app.config["DEV_LOGIN"]:
+        app.register_blueprint(questionnaire.dev_bp)
 
     return app

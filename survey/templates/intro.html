@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components/button/_macro.njk" import onsButton %}
+
+{% set page_title = "About this survey" %}
+
+{% block main %}
+    <h1>About this survey</h1>
+    <p>
+        The Office for National Statistics (ONS) is testing a short online version
+        of its personal well-being questions.
+    </p>
+    <p>There are 4 questions. You answer each one on a scale from 0 to 10.</p>
+    <p>
+        Your answers are anonymous. We don't ask for your name or email address.
+        If you leave part-way through, you can carry on where you left off.
+    </p>
+    <p>You can check your answers before you submit them. You can't change them after you submit.</p>
+
+    {{
+        onsButton({
+            "text": "Continue survey" if started else "Start survey",
+            "url": url_for("questionnaire.resume"),
+            "noIcon": false
+        })
+    }}
+{% endblock %}

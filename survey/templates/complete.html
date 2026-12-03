@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "components/panel/_macro.njk" import onsPanel %}
+
+{% set page_title = "Survey complete" %}
+
+{% block main %}
+    {% call onsPanel({ "variant": "success", "classes": "ons-u-mb-l" }) %}
+        <h1 class="ons-u-fs-l ons-u-mb-no">Thank you, your answers have been submitted</h1>
+    {% endcall %}
+    <p>You have completed the ONS Well-being Survey. You can't take the survey again or change your answers.</p>
+    <p>You can now close this page.</p>
+{% endblock %}
