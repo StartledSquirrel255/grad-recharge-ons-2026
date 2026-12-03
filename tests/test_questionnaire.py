@@ -37,7 +37,8 @@ def test_survey_pages_need_a_signed_in_participant(client):
         assert response.location == "/"
 
 
-def test_dev_login_is_off_unless_configured(tmp_path):
+def test_dev_login_is_off_unless_configured(tmp_path, monkeypatch):
+    monkeypatch.delenv("FLASK_DEV_LOGIN", raising=False)
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "db.sqlite")})
     assert app.test_client().get("/dev/start").status_code == 404
 
