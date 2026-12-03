@@ -8,6 +8,9 @@ DESIGN_SYSTEM_TEMPLATES = Path(__file__).parent / "design_system"
 
 def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
+     # The database. On your computer this is a file in the "instance" folder.
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///survey.db"
+
     if config:
         app.config.update(config)
 
@@ -22,8 +25,14 @@ def create_app(config: dict | None = None) -> Flask:
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
 
-    from survey import routes
+    from survey import cli, routes
+    from survey.models import db
+
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
 
     app.register_blueprint(routes.bp)
+    app.register_blueprint(cli.bp)
 
     return app
