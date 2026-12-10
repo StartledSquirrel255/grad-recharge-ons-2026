@@ -79,13 +79,13 @@ def test_a_revoked_code_is_not_recognised(app, client):
     assert signed_in_as(client) is None
 
 
-def test_a_finished_participant_who_signs_in_again_sees_the_confirmation(app, client):
+def test_a_finished_participant_who_signs_in_again_sees_already_completed(app, client):
     _, code = make_participant(app, status="completed")
 
     client.post("/sign-in", data={"access-code": code})
 
     assert client.get("/survey/").location == "/survey/complete"
-    assert "your answers have been submitted" in client.get(
+    assert "You have already completed this survey" in client.get(
         "/survey/complete"
     ).get_data(as_text=True)
 

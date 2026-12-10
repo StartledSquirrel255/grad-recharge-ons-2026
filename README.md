@@ -49,6 +49,9 @@ The app reads `FLASK_*` environment variables.
 | `FLASK_SQLALCHEMY_DATABASE_URI` | The database. The default is `sqlite:///survey.db`, a file in the `instance` folder. |
 | `FLASK_DEV_LOGIN` | Set to `1` to turn on the development login. |
 | `FLASK_SUPPORT_CONTACT` | Who participants should contact if they can't sign in. It shows on the "Problems signing in?" page. |
+| `FLASK_SURVEY_OPEN` | The switch that opens and closes the survey. The default is `true`. Set it to `false` to close the survey at once. |
+| `FLASK_SURVEY_OPENS_AT` | Optional. When the survey opens, for example `2027-01-11T09:00:00+00:00`. |
+| `FLASK_SURVEY_CLOSES_AT` | Optional. When the survey closes, in the same format. It must be after the opening time. |
 
 The `--debug` option reloads the app when you change the code. Use it only on your computer.
 
@@ -69,11 +72,14 @@ uv run pytest
 | `survey/questionnaire.py` | The survey pages: intro, questions, check answers, confirmation. |
 | `survey/questions.py` | The 4 questions and the 0 to 10 scale. |
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
+| `survey/window.py` | Decides whether the survey is open, from `SURVEY_OPEN`, `SURVEY_OPENS_AT` and `SURVEY_CLOSES_AT`. |
 | `survey/responses.py` | Saves and reads answers. The survey pages use it instead of the database directly. |
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
 | `survey/templates/base.html` | The base layout. All pages extend it. |
 | `survey/templates/sign_in.html` | The sign-in page. |
 | `survey/templates/sign_in_help.html` | The "Problems signing in?" page. |
+| `survey/templates/complete.html` | "Thank you" just after submitting, or "You have already completed this survey" when a finished participant signs in again. |
+| `survey/templates/survey_closed.html` | The page shown before the survey opens and after it closes. |
 | `survey/design_system/` | The ONS Design System templates. Don't edit these files. |
 | `scripts/update_design_system.py` | Downloads a different version of the Design System templates. |
 | `tests/` | The tests. `conftest.py` has the `app` and `client` fixtures. |
@@ -106,7 +112,25 @@ A wrong code and a revoked code show the same message, so the page doesn't revea
 2. The participant answers 4 questions, one per page, on a scale from 0 to 10. Each answer is saved when they select Continue, so they can leave and carry on later.
 3. The server decides which question to show. A participant can't skip a question by changing the URL.
 4. The check answers page shows every answer. The participant can change an answer here.
-5. When they submit, the survey is marked complete. After that, every survey page redirects to the confirmation page, and answers can't be changed.
+5. When they submit, the survey is marked complete. After that, every survey page redirects to the confirmation page, and answers can't be changed. The database update only changes a survey that is still in progress, so a second submit or a late answer changes nothing.
+6. They see "Thank you, your answers have been submitted". If they sign in again later, they see "You have already completed this survey".
+
+## Open and close the survey
+
+Participants can sign in, answer and submit only while the survey is open:
+
+- Before `FLASK_SURVEY_OPENS_AT`, the sign-in page shows "This survey is not open yet" and the opening time.
+- From `FLASK_SURVEY_CLOSES_AT`, or whenever `FLASK_SURVEY_OPEN=false`, it shows "This survey is closed". The switch wins over the dates, so you can close the survey early.
+- The window is checked on every request. If the survey closes while someone is answering, their next Continue or submit goes to the closed page and nothing more is saved.
+- A participant who has already submitted can still see that they have completed it.
+
+For example, to run the survey for one week:
+
+```sh
+FLASK_SURVEY_OPENS_AT=2027-01-11T09:00:00+00:00 FLASK_SURVEY_CLOSES_AT=2027-01-18T17:00:00+00:00 uv run flask --app survey run
+```
+
+A time without a time zone is read as UTC. The app won't start if the closing time is not after the opening time. Restart the app after you change these variables.
 
 ## Add a page
 

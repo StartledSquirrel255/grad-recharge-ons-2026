@@ -20,11 +20,19 @@ def create_app(config: dict | None = None) -> Flask:
         DEV_LOGIN=False,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Opening and closing the survey. See window.py.
+        SURVEY_OPEN=True,
+        SURVEY_OPENS_AT=None,
+        SURVEY_CLOSES_AT=None,
     )
     # Reads FLASK_* environment variables, for example FLASK_SECRET_KEY.
     app.config.from_prefixed_env()
     if config:
         app.config.update(config)
+
+    from survey import window
+
+    window.check_config(app.config)
 
     # The app's own templates come first. Then Jinja looks in the
     # ONS Design System templates, for example "components/button/_macro.njk".

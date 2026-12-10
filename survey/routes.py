@@ -1,8 +1,16 @@
 """The sign-in pages. The sign-in logic is in auth.py."""
 
-from flask import Blueprint, make_response, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
-from survey import auth
+from survey import auth, window
 
 bp = Blueprint("survey", __name__)
 
@@ -26,6 +34,9 @@ def sign_in_page(error: str | None = None, from_invitation: bool = False):
 
 @bp.route("/sign-in", methods=["GET", "POST"])
 def sign_in():
+    # Outside the survey window nobody can sign in. The code isn't checked.
+    if not window.is_open():
+        return redirect(url_for("survey.closed"))
     if request.method == "GET":
         return sign_in_page()
 
@@ -50,7 +61,25 @@ def start():
     A code in the query string (/start?code=...) is ignored, so it can't be
     used to sign in.
     """
+    if not window.is_open():
+        return redirect(url_for("survey.closed"))
     return sign_in_page(from_invitation=True)
+
+
+@bp.get("/survey-closed")
+def closed():
+    """Shown before the survey opens and after it closes."""
+    state = window.survey_state()
+    if state is window.SurveyState.OPEN:
+        return redirect(url_for("survey.sign_in"))
+    opens_at = window.parse_time(current_app.config.get("SURVEY_OPENS_AT"))
+    return render_template(
+        "survey_closed.html",
+        state=state.value,
+        opens_at=f"{opens_at.day} {opens_at:%B %Y} at {opens_at:%H:%M}"
+        if opens_at
+        else None,
+    )
 
 
 @bp.post("/sign-out")

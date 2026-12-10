@@ -18,7 +18,7 @@ from flask import (
     url_for,
 )
 
-from survey import responses
+from survey import responses, window
 from survey.questions import QUESTIONS, get_question, parse_score
 
 bp = Blueprint("questionnaire", __name__, url_prefix="/survey")
@@ -31,13 +31,19 @@ def participant_required(allow_completed: bool = False):
         @wraps(view)
         def wrapped(*args, **kwargs):
             participant_id = session.get("participant_id")
-            participant = responses.get_participant(participant_id) if participant_id else None
+            participant = (
+                responses.get_participant(participant_id) if participant_id else None
+            )
             if participant is None or participant.status == "revoked":
                 session.clear()
                 return redirect(url_for("survey.sign_in"))
             completed = participant.status == "completed"
             if completed and not allow_completed:
                 return redirect(url_for("questionnaire.complete"))
+            # Outside the survey window nobody can answer or submit. A finished
+            # participant can still see that they have completed it.
+            if not completed and not window.is_open():
+                return redirect(url_for("survey.closed"))
             g.participant_id = participant.id
             g.completed = completed
             return view(*args, **kwargs)
@@ -122,7 +128,10 @@ def check_answers():
         return where_to_go_next(answers)
 
     if request.method == "POST":
-        responses.submit(g.participant_id)
+        if responses.submit(g.participant_id):
+            # Show "Thank you" this once. Signing in again clears the session,
+            # so a returning participant sees "already completed" instead.
+            session["just_submitted"] = True
         return redirect(url_for("questionnaire.complete"))
 
     return render_template("check_answers.html", questions=QUESTIONS, answers=answers)
@@ -133,7 +142,9 @@ def check_answers():
 def complete():
     if not g.completed:
         return redirect(url_for("questionnaire.check_answers"))
-    return render_template("complete.html")
+    return render_template(
+        "complete.html", just_submitted=session.get("just_submitted", False)
+    )
 
 
 # Development only: a stand-in for the access-code login, which is a separate
