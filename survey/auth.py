@@ -79,6 +79,9 @@ def sign_in(participant: Participant) -> None:
     """
     session.clear()
     session["participant_id"] = participant.id
+    # The session ends after PERMANENT_SESSION_LIFETIME without a page view,
+    # even if the browser stays open. A copied cookie stops working then too.
+    session.permanent = True
 
 
 def sign_out() -> None:

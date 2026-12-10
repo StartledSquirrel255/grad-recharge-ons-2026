@@ -10,7 +10,7 @@ Some facts are for the survey team to confirm. Set them with FLASK_* variables;
 see the README.
 """
 
-from flask import Blueprint, render_template
+from flask import Blueprint, current_app, render_template
 
 bp = Blueprint("content", __name__)
 
@@ -38,7 +38,9 @@ def privacy():
 
 @bp.get("/cookies")
 def cookies():
-    return render_template("cookies.html")
+    # The setting can be a timedelta or a number of seconds. This is always a timedelta.
+    minutes = int(current_app.permanent_session_lifetime.total_seconds() // 60)
+    return render_template("cookies.html", session_minutes=minutes)
 
 
 @bp.get("/accessibility-statement")

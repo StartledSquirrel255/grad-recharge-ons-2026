@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% set page_title = "This page has expired" %}
+
+{% block main %}
+    <h1>This page has expired</h1>
+    <p>We could not save what you sent. This can happen if you were signed out, or if you used a page that was open for a long time.</p>
+    <p>Any answers you saved before this are still saved.</p>
+    <p><a href="{{ url_for('survey.sign_in') }}">Sign in again</a> to carry on where you left off.</p>
+{% endblock %}

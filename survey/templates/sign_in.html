@@ -21,6 +21,7 @@
     <h1>Sign in to the ONS Well-being Survey</h1>
 
     <form method="post" action="{{ url_for('survey.sign_in') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {{
             onsAccessCode({
                 "id": "access-code",
@@ -32,7 +33,7 @@
                 },
                 "postTextboxLinkText": "Where to find your access code",
                 "postTextboxLinkUrl": "#no-access-code",
-                "securityMessage": "We do not ask for your name or email address. Your answers are stored with your access code, not your name.",
+                "securityMessage": "We do not ask for your name or email address. Your answers are stored with a random ID, not your name.",
                 "error": { "id": "access-code-error", "text": error } if error else none
             })
         }}

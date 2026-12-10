@@ -53,6 +53,8 @@ The app reads `FLASK_*` environment variables.
 | `FLASK_SURVEY_OPENS_AT` | Optional. When the survey opens, for example `2027-01-11T09:00:00+00:00`. |
 | `FLASK_SURVEY_CLOSES_AT` | Optional. When the survey closes, in the same format. It must be after the opening time. |
 | `FLASK_LAWFUL_BASIS`, `FLASK_DATA_RETENTION`, `FLASK_DATA_LOCATION`, `FLASK_PRIVACY_CONTACT` | Facts for the privacy notice. See [Content pages](#content-pages). |
+| `FLASK_SESSION_COOKIE_SECURE` | Send the session cookie only over HTTPS. It's on, except with `--debug` and in tests. Set it to `false` only if you run the app over plain HTTP without `--debug`. |
+| `FLASK_PERMANENT_SESSION_LIFETIME` | How long a participant stays signed in without opening a page, in seconds. The default is `1800` (30 minutes). |
 | `FLASK_ACCESSIBILITY_TESTED_ON` | When the service last had an accessibility audit, for example `"3 February 2027"`. It shows on the accessibility statement. |
 
 The `--debug` option reloads the app when you change the code. Use it only on your computer.
@@ -75,6 +77,7 @@ uv run pytest
 | `survey/questions.py` | The 4 questions and the 0 to 10 scale. |
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
 | `survey/content.py` | The statutory pages: `/privacy`, `/cookies` and `/accessibility-statement`. The footer of every page links to them. |
+| `survey/csrf.py` | Adds a hidden token to every form and refuses a POST without the right one. |
 | `survey/window.py` | Decides whether the survey is open, from `SURVEY_OPEN`, `SURVEY_OPENS_AT` and `SURVEY_CLOSES_AT`. |
 | `survey/responses.py` | Saves and reads answers. The survey pages use it instead of the database directly. |
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
@@ -108,6 +111,13 @@ The code in the link is after the `#`. The browser never sends that part to the 
 A signed-in participant can select "Sign out" on any page. The sign-in page links to "Problems signing in?". To show a contact there, set `FLASK_SUPPORT_CONTACT`, for example `FLASK_SUPPORT_CONTACT="the survey team on 0123 456 7890"`.
 
 A wrong code and a revoked code show the same message, so the page doesn't reveal which codes exist.
+
+### Sessions
+
+- The session cookie holds only the participant's random ID and a CSRF token, never the access code or the answers. It is `HttpOnly`, `SameSite=Lax` and, outside development, `Secure`.
+- A participant is signed out after 30 minutes without opening a page. Each page starts the 30 minutes again. Their saved answers are kept, and they carry on where they left off when they sign in again. A copied cookie stops working after the same time.
+- Every form has a hidden `csrf_token`. A POST without the right token gets "This page has expired", so another website can't send our forms as the participant. The check is off in tests unless a test sets `CSRF_ENABLED=True`; see `tests/test_session_hygiene.py`.
+- The access code never reaches the logs. `test_the_access_code_is_never_written_to_the_logs` checks this with every log turned up to its most detailed level.
 
 ## How the survey works
 

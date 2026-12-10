@@ -37,6 +37,7 @@
     {% endcall %}
 
     <form method="post" class="ons-u-mt-l">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {{ onsButton({ "text": "Submit answers" }) }}
     </form>
 {% endblock %}

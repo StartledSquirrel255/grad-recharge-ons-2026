@@ -1,4 +1,5 @@
 import secrets
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask
@@ -20,6 +21,14 @@ def create_app(config: dict | None = None) -> Flask:
         DEV_LOGIN=False,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Send the session cookie only over HTTPS. None means: on, except with
+        # --debug or in tests, which use plain HTTP on your computer.
+        SESSION_COOKIE_SECURE=None,
+        # Sign a participant out after 30 minutes without a page view. Each page
+        # starts the 30 minutes again. Their saved answers are kept.
+        PERMANENT_SESSION_LIFETIME=timedelta(minutes=30),
+        # Check a CSRF token on every form (csrf.py). None means: on, except in tests.
+        CSRF_ENABLED=None,
         # Opening and closing the survey. See window.py.
         SURVEY_OPEN=True,
         SURVEY_OPENS_AT=None,
@@ -39,6 +48,9 @@ def create_app(config: dict | None = None) -> Flask:
     if config:
         app.config.update(config)
 
+    if app.config["SESSION_COOKIE_SECURE"] is None:
+        app.config["SESSION_COOKIE_SECURE"] = not (app.debug or app.testing)
+
     from survey import window
 
     window.check_config(app.config)
@@ -54,10 +66,11 @@ def create_app(config: dict | None = None) -> Flask:
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
 
-    from survey import cli, content, questionnaire, routes
+    from survey import cli, content, csrf, questionnaire, routes
     from survey.models import db
 
     db.init_app(app)
+    csrf.init_app(app)
     with app.app_context():
         db.create_all()
 
