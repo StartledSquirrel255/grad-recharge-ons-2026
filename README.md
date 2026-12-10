@@ -52,6 +52,8 @@ The app reads `FLASK_*` environment variables.
 | `FLASK_SURVEY_OPEN` | The switch that opens and closes the survey. The default is `true`. Set it to `false` to close the survey at once. |
 | `FLASK_SURVEY_OPENS_AT` | Optional. When the survey opens, for example `2027-01-11T09:00:00+00:00`. |
 | `FLASK_SURVEY_CLOSES_AT` | Optional. When the survey closes, in the same format. It must be after the opening time. |
+| `FLASK_LAWFUL_BASIS`, `FLASK_DATA_RETENTION`, `FLASK_DATA_LOCATION`, `FLASK_PRIVACY_CONTACT` | Facts for the privacy notice. See [Content pages](#content-pages). |
+| `FLASK_ACCESSIBILITY_TESTED_ON` | When the service last had an accessibility audit, for example `"3 February 2027"`. It shows on the accessibility statement. |
 
 The `--debug` option reloads the app when you change the code. Use it only on your computer.
 
@@ -72,6 +74,7 @@ uv run pytest
 | `survey/questionnaire.py` | The survey pages: intro, questions, check answers, confirmation. |
 | `survey/questions.py` | The 4 questions and the 0 to 10 scale. |
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
+| `survey/content.py` | The statutory pages: `/privacy`, `/cookies` and `/accessibility-statement`. The footer of every page links to them. |
 | `survey/window.py` | Decides whether the survey is open, from `SURVEY_OPEN`, `SURVEY_OPENS_AT` and `SURVEY_CLOSES_AT`. |
 | `survey/responses.py` | Saves and reads answers. The survey pages use it instead of the database directly. |
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
@@ -131,6 +134,27 @@ FLASK_SURVEY_OPENS_AT=2027-01-11T09:00:00+00:00 FLASK_SURVEY_CLOSES_AT=2027-01-1
 ```
 
 A time without a time zone is read as UTC. The app won't start if the closing time is not after the opening time. Restart the app after you change these variables.
+
+## Content pages
+
+The footer of every page links to 3 pages that a public sector service must have:
+
+- **Privacy notice** (`/privacy`): what the service stores, that the answers are pseudonymised rather than anonymous, and the participant's rights.
+- **Cookies** (`/cookies`): the one essential session cookie. The service sets no other cookies.
+- **Accessibility statement** (`/accessibility-statement`): follows the GOV.UK model statement for the Public Sector Bodies Accessibility Regulations 2018.
+
+They work without signing in and while the survey is closed.
+
+Some facts aren't decided yet. Until you set them, the privacy notice says "[to be confirmed by the survey team]":
+
+| Variable | Example |
+|---|---|
+| `FLASK_LAWFUL_BASIS` | `"public task"` |
+| `FLASK_DATA_RETENTION` | `"We delete your answers 12 months after the survey closes."` |
+| `FLASK_DATA_LOCATION` | `"Your data is stored in the UK."` |
+| `FLASK_PRIVACY_CONTACT` | Who participants contact about their data. Without it, the page uses `FLASK_SUPPORT_CONTACT`. |
+
+When the service has had an accessibility audit, set `FLASK_ACCESSIBILITY_TESTED_ON` and update the statement with what the audit found.
 
 ## Add a page
 

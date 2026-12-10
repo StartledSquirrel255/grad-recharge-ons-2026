@@ -24,6 +24,15 @@ def create_app(config: dict | None = None) -> Flask:
         SURVEY_OPEN=True,
         SURVEY_OPENS_AT=None,
         SURVEY_CLOSES_AT=None,
+        # Facts for the privacy notice and accessibility statement (content.py).
+        # Until they are set, the pages say they are still to be confirmed.
+        DATA_CONTROLLER="The Office for National Statistics (ONS)",
+        LAWFUL_BASIS=None,
+        DATA_RETENTION=None,
+        DATA_LOCATION=None,
+        PRIVACY_CONTACT=None,
+        ACCESSIBILITY_TESTED_ON=None,
+        ACCESSIBILITY_STATEMENT_DATE="10 December 2026",
     )
     # Reads FLASK_* environment variables, for example FLASK_SECRET_KEY.
     app.config.from_prefixed_env()
@@ -45,7 +54,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.jinja_env.trim_blocks = True
     app.jinja_env.lstrip_blocks = True
 
-    from survey import cli, questionnaire, routes
+    from survey import cli, content, questionnaire, routes
     from survey.models import db
 
     db.init_app(app)
@@ -54,6 +63,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     app.register_blueprint(routes.bp)
     app.register_blueprint(cli.bp)
+    app.register_blueprint(content.bp)
     app.register_blueprint(questionnaire.bp)
     if app.config["DEV_LOGIN"]:
         app.register_blueprint(questionnaire.dev_bp)
