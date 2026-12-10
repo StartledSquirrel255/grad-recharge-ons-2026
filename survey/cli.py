@@ -23,6 +23,7 @@ def create_command(count, output, base_url):
         writer = csv.writer(file)
         writer.writerow(["participant_id", "access_code", "sign_in_link"])
         for participant_id, code in created:
-            link = f"{base_url.rstrip('/')}/start?code={code}"
+            # The code is after the "#", so it never reaches a server log.
+            link = f"{base_url.rstrip('/')}/start#{code}"
             writer.writerow([participant_id, code, link])
     click.echo(f"Created {count} participants. Codes and links saved to {output}")

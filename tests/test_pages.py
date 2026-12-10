@@ -79,29 +79,15 @@ def test_a_revoked_code_is_not_recognised(app, client):
     assert signed_in_as(client) is None
 
 
-def test_the_invitation_link_signs_the_participant_in(app, client):
-    participant_id, code = make_participant(app)
-
-    response = client.get(f"/start?code={code}")
-
-    assert response.location == "/survey/"
-    assert signed_in_as(client) == participant_id
-
-
-def test_a_wrong_invitation_link_shows_the_sign_in_page_with_an_error(client):
-    response = client.get("/start?code=AAAA-BBBB-CCCC")
-
-    assert response.status_code == 400
-    assert "Access code not recognised" in response.get_data(as_text=True)
-
-
 def test_a_finished_participant_who_signs_in_again_sees_the_confirmation(app, client):
     _, code = make_participant(app, status="completed")
 
     client.post("/sign-in", data={"access-code": code})
 
     assert client.get("/survey/").location == "/survey/complete"
-    assert "your answers have been submitted" in client.get("/survey/complete").get_data(as_text=True)
+    assert "your answers have been submitted" in client.get(
+        "/survey/complete"
+    ).get_data(as_text=True)
 
 
 def test_signing_in_and_answering_the_whole_survey(app, client):
@@ -115,5 +101,10 @@ def test_signing_in_and_answering_the_whole_survey(app, client):
     assert response.location == "/survey/complete"
     with app.app_context():
         participant = db.session.get(Participant, participant_id)
-        assert (participant.q1, participant.q2, participant.q3, participant.q4) == (7, 8, 6, 2)
+        assert (participant.q1, participant.q2, participant.q3, participant.q4) == (
+            7,
+            8,
+            6,
+            2,
+        )
         assert participant.status == "completed"

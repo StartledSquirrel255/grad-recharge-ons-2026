@@ -8,6 +8,7 @@
     https://service-manual.ons.gov.uk/design-system/foundations/page-template
 #}
 {% extends "layout/_template.njk" %}
+{% from "components/button/_macro.njk" import onsButton %}
 
 {% set service_name = "ONS Well-being Survey" %}
 {% set pageConfig = {
@@ -21,3 +22,13 @@
         "oglLink": true
     }
 } %}
+
+{# A participant who is signed in can sign out from any page. #}
+{% block preMain %}
+    {{ super() }}
+    {% if signed_in %}
+        <form method="post" action="{{ url_for('survey.sign_out') }}" class="ons-u-ta-right ons-u-mt-s">
+            {{ onsButton({ "text": "Sign out", "variants": ["secondary", "small"] }) }}
+        </form>
+    {% endif %}
+{% endblock %}

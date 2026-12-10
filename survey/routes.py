@@ -1,12 +1,16 @@
-from flask import Blueprint, redirect, render_template, request, session, url_for
+"""The sign-in pages. The sign-in logic is in auth.py."""
 
-from survey.models import Participant
+from flask import Blueprint, make_response, redirect, render_template, request, url_for
+
+from survey import auth
 
 bp = Blueprint("survey", __name__)
 
-# The same message for a wrong, used-up or revoked code, so the page
-# doesn't tell anyone which codes exist.
-CODE_NOT_RECOGNISED = "Access code not recognised. Check you have entered it correctly."
+
+@bp.app_context_processor
+def template_values():
+    # Lets every page show a "Sign out" button when a participant is signed in.
+    return {"signed_in": auth.is_signed_in()}
 
 
 @bp.get("/")
@@ -15,36 +19,46 @@ def index():
     return redirect(url_for("survey.sign_in"))
 
 
-def sign_in_with_code(code: str) -> str | None:
-    """Sign the participant in. Returns an error message, or None if it worked."""
-    if not code:
-        return "Enter an access code"
-    participant = Participant.find_by_code(code)
-    if participant is None or participant.status == "revoked":
-        return CODE_NOT_RECOGNISED
-    # Start a fresh session, so nothing from an earlier visit carries over.
-    session.clear()
-    session["participant_id"] = participant.id
-    return None
+def sign_in_page(error: str | None = None, from_invitation: bool = False):
+    page = render_template("sign_in.html", error=error, from_invitation=from_invitation)
+    return auth.protect_page(make_response(page, 400 if error else 200))
 
 
 @bp.route("/sign-in", methods=["GET", "POST"])
 def sign_in():
-    error = None
-    if request.method == "POST":
-        error = sign_in_with_code(request.form.get("access-code", "").strip())
-        if error is None:
-            # The questionnaire sends a finished participant to the
-            # confirmation page, so they can't take the survey again.
-            return redirect(url_for("questionnaire.intro"))
-    return render_template("sign_in.html", error=error), (400 if error else 200)
+    if request.method == "GET":
+        return sign_in_page()
+
+    result = auth.check_access_code(request.form.get("access-code"))
+    if result.error:
+        return sign_in_page(result.error)
+
+    auth.sign_in(result.participant)
+    # The questionnaire sends a finished participant to the confirmation page,
+    # so they can't take the survey again.
+    return auth.protect_page(redirect(url_for("questionnaire.intro")))
 
 
 @bp.get("/start")
 def start():
-    """The sign-in link from the invitation, for example /start?code=K7QF-9XM2-PT4H."""
-    error = sign_in_with_code(request.args.get("code", "").strip())
-    if error is None:
-        # Redirect, so the code doesn't stay in the address bar or browser history.
-        return redirect(url_for("questionnaire.intro"))
-    return render_template("sign_in.html", error=error), 400
+    """The sign-in link in the invitation email: /start#K7QF-9XM2-PT4H.
+
+    The server never sees the code after the "#". This page loads a script that
+    reads it and submits it to /sign-in. Without JavaScript, the participant
+    sees the sign-in form and types the code.
+
+    A code in the query string (/start?code=...) is ignored, so it can't be
+    used to sign in.
+    """
+    return sign_in_page(from_invitation=True)
+
+
+@bp.post("/sign-out")
+def sign_out():
+    auth.sign_out()
+    return redirect(url_for("survey.sign_in"))
+
+
+@bp.get("/sign-in/help")
+def sign_in_help():
+    return render_template("sign_in_help.html")

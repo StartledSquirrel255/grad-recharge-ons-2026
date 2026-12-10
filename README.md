@@ -48,6 +48,7 @@ The app reads `FLASK_*` environment variables.
 | `FLASK_SECRET_KEY` | Signs the session cookie. Set it in any shared environment. Without it, the app makes a random key at start-up, so participants are signed out when it restarts. |
 | `FLASK_SQLALCHEMY_DATABASE_URI` | The database. The default is `sqlite:///survey.db`, a file in the `instance` folder. |
 | `FLASK_DEV_LOGIN` | Set to `1` to turn on the development login. |
+| `FLASK_SUPPORT_CONTACT` | Who participants should contact if they can't sign in. It shows on the "Problems signing in?" page. |
 
 The `--debug` option reloads the app when you change the code. Use it only on your computer.
 
@@ -62,7 +63,9 @@ uv run pytest
 | Path | Contents |
 |---|---|
 | `survey/__init__.py` | The app factory, `create_app()`. |
-| `survey/routes.py` | Sign-in: the sign-in page (`/sign-in`) and the invitation link (`/start?code=...`). `/` goes to the sign-in page. |
+| `survey/routes.py` | The sign-in pages: `/sign-in`, the invitation link `/start`, `/sign-out` and `/sign-in/help`. `/` goes to the sign-in page. It has no sign-in logic. |
+| `survey/auth.py` | The sign-in logic: cleans and checks an access code, signs a participant in and out, and adds the headers that stop the code being cached. |
+| `survey/static/start.js` | Reads the access code from the invitation link and signs the participant in. |
 | `survey/questionnaire.py` | The survey pages: intro, questions, check answers, confirmation. |
 | `survey/questions.py` | The 4 questions and the 0 to 10 scale. |
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
@@ -70,6 +73,7 @@ uv run pytest
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
 | `survey/templates/base.html` | The base layout. All pages extend it. |
 | `survey/templates/sign_in.html` | The sign-in page. |
+| `survey/templates/sign_in_help.html` | The "Problems signing in?" page. |
 | `survey/design_system/` | The ONS Design System templates. Don't edit these files. |
 | `scripts/update_design_system.py` | Downloads a different version of the Design System templates. |
 | `tests/` | The tests. `conftest.py` has the `app` and `client` fixtures. |
@@ -88,7 +92,11 @@ This saves the codes and sign-in links to `access_codes.csv`. Git ignores this f
 A participant signs in in one of two ways:
 
 - On the sign-in page, at <http://127.0.0.1:5000/sign-in>, by entering their code. The code can be typed in capitals or lower case, with or without spaces or dashes.
-- By opening the sign-in link from their invitation, `/start?code=...`. The app signs them in and then removes the code from the address bar.
+- By opening the sign-in link from their invitation, for example `/start#K7QF-9XM2-PT4H`. A small script reads the code and signs them in. Without JavaScript they see the sign-in form and type the code.
+
+The code in the link is after the `#`. The browser never sends that part to the server, so the code can't end up in a web server log, a load balancer log or the browser's history. The script sends the code to `/sign-in` in a POST request, which has no code in its address. A code in the query string (`/start?code=...`) does not sign anyone in.
+
+A signed-in participant can select "Sign out" on any page. The sign-in page links to "Problems signing in?". To show a contact there, set `FLASK_SUPPORT_CONTACT`, for example `FLASK_SUPPORT_CONTACT="the survey team on 0123 456 7890"`.
 
 A wrong code and a revoked code show the same message, so the page doesn't reveal which codes exist.
 
