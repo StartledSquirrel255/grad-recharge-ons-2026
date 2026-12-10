@@ -36,7 +36,12 @@ NO_ANSWERS = {1: None, 2: None, 3: None, 4: None}
 
 
 def test_survey_pages_need_a_signed_in_participant(client):
-    for url in ["/survey/", "/survey/question/1", "/survey/check-answers", "/survey/complete"]:
+    for url in [
+        "/survey/",
+        "/survey/question/1",
+        "/survey/check-answers",
+        "/survey/complete",
+    ]:
         response = client.get(url)
         assert response.status_code == 302
         assert response.location == "/sign-in"
@@ -45,7 +50,11 @@ def test_survey_pages_need_a_signed_in_participant(client):
 def test_dev_login_is_off_unless_configured(tmp_path, monkeypatch):
     monkeypatch.delenv("FLASK_DEV_LOGIN", raising=False)
     app = create_app(
-        {"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///" + (tmp_path / "db.sqlite").as_posix()}
+        {
+            "TESTING": True,
+            "SQLALCHEMY_DATABASE_URI": "sqlite:///"
+            + (tmp_path / "db.sqlite").as_posix(),
+        }
     )
     assert app.test_client().get("/dev/start").status_code == 404
 
@@ -209,7 +218,12 @@ def test_a_finished_participant_is_locked_out(client, app):
     answer_all(client, (7, 8, 6, 2))
     client.post("/survey/check-answers")
 
-    for url in ["/survey/", "/survey/continue", "/survey/question/1", "/survey/check-answers"]:
+    for url in [
+        "/survey/",
+        "/survey/continue",
+        "/survey/question/1",
+        "/survey/check-answers",
+    ]:
         assert client.get(url).location == "/survey/complete"
 
     assert answer(client, 1, 0).location == "/survey/complete"
