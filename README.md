@@ -89,6 +89,7 @@ uv run pytest
 | `survey/design_system/` | The ONS Design System templates. Don't edit these files. |
 | `scripts/update_design_system.py` | Downloads a different version of the Design System templates. |
 | `tests/` | The tests. `conftest.py` has the `app` and `client` fixtures. |
+| `docs/architecture.md` | The production cloud architecture on AWS (London), its monthly cost and the whole-project cost. |
 | `.github/workflows/tests.yml` | Runs the tests on every push and pull request. |
 
 ## Sign in
