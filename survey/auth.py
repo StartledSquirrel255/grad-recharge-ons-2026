@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from flask import current_app, session
 
-from survey.models import Participant
+from survey import responses
 
 # The length that models.generate_code() makes, without the hyphens.
 CODE_LENGTH = 12
@@ -36,7 +36,8 @@ ERROR_NOT_RECOGNISED = (
 
 @dataclass
 class SignInResult:
-    participant: Participant | None = None
+    # A Participant (SQL) or a ParticipantRecord (DynamoDB): both have an id and a status.
+    participant: object | None = None
     error: str | None = None
 
 
@@ -60,7 +61,7 @@ def check_access_code(raw: str | None) -> SignInResult:
     if len(code) != CODE_LENGTH:
         return failed(ERROR_LENGTH, "wrong length")
 
-    participant = Participant.find_by_code(code)
+    participant = responses.find_by_code(code)
     if participant is None or participant.status == "revoked":
         return failed(ERROR_NOT_RECOGNISED, "not recognised or revoked")
     return SignInResult(participant=participant)
@@ -71,7 +72,7 @@ def failed(error: str, reason: str) -> SignInResult:
     return SignInResult(error=error)
 
 
-def sign_in(participant: Participant) -> None:
+def sign_in(participant) -> None:
     """Remember the participant in the session cookie.
 
     The old session is cleared first, so a session that existed before sign-in

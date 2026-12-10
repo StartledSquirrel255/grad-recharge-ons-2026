@@ -1,9 +1,9 @@
 import csv
 
 import click
-from flask import Blueprint
+from flask import Blueprint, current_app
 
-from survey.models import create_participants
+from survey.responses import create_participants
 
 bp = Blueprint("participants", __name__, cli_group="participants")
 
@@ -27,3 +27,22 @@ def create_command(count, output, base_url):
             link = f"{base_url.rstrip('/')}/start#{code}"
             writer.writerow([participant_id, code, link])
     click.echo(f"Created {count} participants. Codes and links saved to {output}")
+
+
+@bp.cli.command("create-table")
+def create_table_command():
+    """Make the DynamoDB table named in DYNAMODB_TABLE, for DynamoDB Local."""
+    import boto3
+
+    from survey.dynamodb_store import create_table
+
+    config = current_app.config
+    if not config["DYNAMODB_TABLE"]:
+        raise click.UsageError("Set FLASK_DYNAMODB_TABLE first.")
+    client = boto3.client(
+        "dynamodb",
+        region_name=config["DYNAMODB_REGION"],
+        endpoint_url=config["DYNAMODB_ENDPOINT_URL"],
+    )
+    create_table(client, config["DYNAMODB_TABLE"])
+    click.echo(f"Created the DynamoDB table {config['DYNAMODB_TABLE']}")

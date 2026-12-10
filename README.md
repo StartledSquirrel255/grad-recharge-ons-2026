@@ -47,6 +47,9 @@ The app reads `FLASK_*` environment variables.
 |---|---|
 | `FLASK_SECRET_KEY` | Signs the session cookie. Set it in any shared environment. Without it, the app makes a random key at start-up, so participants are signed out when it restarts. |
 | `FLASK_SQLALCHEMY_DATABASE_URI` | The database. The default is `sqlite:///survey.db`, a file in the `instance` folder. |
+| `FLASK_DYNAMODB_TABLE` | Optional. Keep participants in this DynamoDB table instead of the SQL database. Use it on AWS. See "Use DynamoDB" below. |
+| `FLASK_DYNAMODB_REGION` | The DynamoDB table's AWS region. The default is `eu-west-2` (London). |
+| `FLASK_DYNAMODB_ENDPOINT_URL` | Only for DynamoDB Local, for example `http://localhost:8000`. |
 | `FLASK_DEV_LOGIN` | Set to `1` to turn on the development login. |
 | `FLASK_SUPPORT_CONTACT` | Who participants should contact if they can't sign in. It shows on the "Problems signing in?" page. |
 | `FLASK_SURVEY_OPEN` | The switch that opens and closes the survey. The default is `true`. Set it to `false` to close the survey at once. |
@@ -56,6 +59,22 @@ The app reads `FLASK_*` environment variables.
 | `FLASK_ACCESSIBILITY_TESTED_ON` | When the service last had an accessibility audit, for example `"3 February 2027"`. It shows on the accessibility statement. |
 
 The `--debug` option reloads the app when you change the code. Use it only on your computer.
+
+### Use DynamoDB
+
+On your computer, in Codespaces and in the tests, the app keeps participants in a SQLite file. On AWS it keeps them in DynamoDB. Set `FLASK_DYNAMODB_TABLE` to the table's name, and the app uses DynamoDB instead. The two work the same way, so you don't need DynamoDB to run or test the app.
+
+To try DynamoDB on your computer, start [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html), then run:
+
+```sh
+export FLASK_DYNAMODB_TABLE=participants FLASK_DYNAMODB_ENDPOINT_URL=http://localhost:8000
+export AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local
+uv run flask --app survey participants create-table
+uv run flask --app survey participants create 10
+uv run flask --app survey run --debug
+```
+
+Each participant item gets a `delete_after` date 12 months after `FLASK_SURVEY_CLOSES_AT`, and DynamoDB deletes it then. So set the closing time before you create the participants.
 
 ## Run the tests
 
@@ -76,7 +95,8 @@ uv run pytest
 | `survey/models.py` | The database model. A participant has a random ID, a hash of their access code, answers `q1` to `q4` and a status. |
 | `survey/content.py` | The statutory pages: `/privacy`, `/cookies` and `/accessibility-statement`. The footer of every page links to them. |
 | `survey/window.py` | Decides whether the survey is open, from `SURVEY_OPEN`, `SURVEY_OPENS_AT` and `SURVEY_CLOSES_AT`. |
-| `survey/responses.py` | Saves and reads answers. The survey pages use it instead of the database directly. |
+| `survey/responses.py` | Saves and reads participants and answers. The rest of the app uses it instead of the database directly. It holds the SQL store and picks the store set up by `create_app`. |
+| `survey/dynamodb_store.py` | The DynamoDB store, used on AWS when `FLASK_DYNAMODB_TABLE` is set. |
 | `survey/cli.py` | `flask --app survey participants create <count>` makes participants and saves their codes to a CSV file. |
 | `survey/templates/base.html` | The base layout. All pages extend it. |
 | `survey/templates/sign_in.html` | The sign-in page. |
