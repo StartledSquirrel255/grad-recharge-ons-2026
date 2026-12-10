@@ -21,7 +21,10 @@ class Question:
 
 QUESTIONS = (
     Question(1, "Overall, how satisfied are you with your life nowadays?"),
-    Question(2, "Overall, to what extent do you feel that the things you do in your life are worthwhile?"),
+    Question(
+        2,
+        "Overall, to what extent do you feel that the things you do in your life are worthwhile?",
+    ),
     Question(3, "Overall, how happy did you feel yesterday?"),
     Question(4, "Overall, how anxious did you feel yesterday?"),
 )
