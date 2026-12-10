@@ -11,7 +11,9 @@ from survey.models import Participant, create_participants, db
 from survey.questions import QUESTION_COUNT
 
 # Question number -> column, for example 1 -> Participant.q1
-ANSWER_COLUMNS = {n: getattr(Participant, f"q{n}") for n in range(1, QUESTION_COUNT + 1)}
+ANSWER_COLUMNS = {
+    n: getattr(Participant, f"q{n}") for n in range(1, QUESTION_COUNT + 1)
+}
 
 # A participant can only answer while their survey is open.
 OPEN_STATUSES = ("not_started", "in_progress")
@@ -45,7 +47,9 @@ def save_answer(participant_id: str, question_number: int, score: int) -> bool:
     result = db.session.execute(
         update(Participant)
         .where(Participant.id == participant_id, Participant.status.in_(OPEN_STATUSES))
-        .values({ANSWER_COLUMNS[question_number]: score, Participant.status: "in_progress"})
+        .values(
+            {ANSWER_COLUMNS[question_number]: score, Participant.status: "in_progress"}
+        )
     )
     db.session.commit()
     return result.rowcount == 1
@@ -54,7 +58,9 @@ def save_answer(participant_id: str, question_number: int, score: int) -> bool:
 def submit(participant_id: str) -> bool:
     """Mark the survey as completed. Returns False unless every question is
     answered and the participant hasn't already submitted."""
-    every_question_answered = [column.is_not(None) for column in ANSWER_COLUMNS.values()]
+    every_question_answered = [
+        column.is_not(None) for column in ANSWER_COLUMNS.values()
+    ]
     result = db.session.execute(
         update(Participant)
         .where(
